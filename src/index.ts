@@ -15,12 +15,19 @@ const COMMAND_TO_KEY: Record<string, LeaderboardKey> = {
   '/new': 'new',
 };
 
+const START_TEXT = [
+  '👋 歡迎使用 Readmoo 排行榜機器人！',
+  '',
+  '輸入 /help 查看可用指令。',
+].join('\n');
+
 const HELP_TEXT = [
-  '可用指令：',
+  '📚 可用指令：',
   '/instant - 綜合榜前 5 名',
   '/sale - 暢銷榜前 5 名',
   '/reading - 閱讀榜前 5 名',
   '/new - 新書榜前 5 名',
+  '/help - 顯示此訊息',
 ].join('\n');
 
 function parseCommand(text: string): LeaderboardKey | null {
@@ -33,6 +40,18 @@ function parseCommand(text: string): LeaderboardKey | null {
 async function handleUpdate(env: Env, update: TelegramUpdate): Promise<void> {
   const msg = update.message;
   if (!msg?.text) return;
+
+  const cmd = msg.text.trim().split(/\s+/)[0].split('@')[0].toLowerCase();
+
+  if (cmd === '/start') {
+    await sendMessage(env, msg.chat.id, START_TEXT, { disablePreview: true });
+    return;
+  }
+
+  if (cmd === '/help') {
+    await sendMessage(env, msg.chat.id, HELP_TEXT, { disablePreview: true });
+    return;
+  }
 
   const key = parseCommand(msg.text);
   if (key) {
