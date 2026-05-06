@@ -17,13 +17,13 @@ function escapeAttr(s: string): string {
 // 產出符合需求格式的 caption：
 //   <a href="bookUrl"><b>#rank　title</b></a>
 //
-//   電子書售價：$price
-//
 //   作者：author
+//
+//   電子書售價：$price
 export function buildCaption(book: Book): string {
   const titleLine = `<a href="${escapeAttr(book.bookUrl)}"><b>#${book.rank} ${escapeHtml(book.title)}</b></a>`;
-  const priceLine = book.price > 0 ? `電子書售價：$${book.price}` : '';
   const authorLine = book.author ? `作者：${escapeHtml(book.author)}` : '';
+  const priceLine = book.price > 0 ? `電子書售價：$${book.price}` : '';
 
-  return [titleLine, priceLine, authorLine].filter(Boolean).join('\n\n');
+  return [titleLine, authorLine, priceLine].filter(Boolean).join('\n\n');
 }
