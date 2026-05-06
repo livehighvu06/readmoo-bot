@@ -11,13 +11,13 @@ async function callApi(
   env: Env,
   method: string,
   body: Record<string, unknown>,
-): Promise<unknown> {
+): Promise<Record<string, unknown>> {
   const res = await fetch(apiUrl(env, method), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  const data = (await res.json()) as { ok: boolean; description?: string };
+  const data = (await res.json()) as { ok: boolean; description?: string; result?: unknown };
   if (!data.ok) {
     throw new Error(`Telegram ${method} failed: ${data.description ?? res.status}`);
   }
@@ -38,17 +38,29 @@ export function sendPhoto(
   });
 }
 
-export function sendMessage(
+export async function sendMessage(
   env: Env,
   chatId: string | number,
   text: string,
   options: { disablePreview?: boolean } = {},
-): Promise<unknown> {
-  return callApi(env, 'sendMessage', {
+): Promise<number> {
+  const data = await callApi(env, 'sendMessage', {
     chat_id: chatId,
     text,
     parse_mode: 'HTML',
     disable_web_page_preview: options.disablePreview ?? false,
+  });
+  return (data.result as { message_id: number }).message_id;
+}
+
+function deleteMessage(
+  env: Env,
+  chatId: string | number,
+  messageId: number,
+): Promise<Record<string, unknown>> {
+  return callApi(env, 'deleteMessage', {
+    chat_id: chatId,
+    message_id: messageId,
   });
 }
 
@@ -61,9 +73,14 @@ export async function pushLeaderboard(
   key: LeaderboardKey,
   headerOverride?: string,
 ): Promise<void> {
-  await sendMessage(env, chatId, '⏳ 正在查詢...');
+  const loadingMsgId = await sendMessage(env, chatId, '⏳ 正在查詢...');
 
   const books = await fetchLeaderboard(key, 5);
+
+  await deleteMessage(env, chatId, loadingMsgId).catch(() => {
+    // 忽略刪除訊息的失敗（可能是因為權限或訊息已過期）
+  });
+
   if (books.length === 0) {
     await sendMessage(env, chatId, `<b>${escapeHtml(LEADERBOARD_LABEL[key])}</b> 暫無資料`);
     return;
