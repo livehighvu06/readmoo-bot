@@ -22,7 +22,7 @@ describe('buildCaption', () => {
     const out = buildCaption(sample);
     expect(out).toContain('<a href="https://readmoo.com/book/123">');
     expect(out).toContain('<b>#1 測試書名</b>');
-    expect(out).toContain('電子書售價：$260');
+    expect(out).toContain('電子書售價：$25999');
     expect(out).toContain('作者：某作者');
   });
 
@@ -44,7 +44,7 @@ describe('buildCaption', () => {
     const out = buildCaption(book);
     expect(out).not.toContain('作者：');
     expect(out).toContain('<b>#1 測試書名</b>');
-    expect(out).toContain('電子書售價：$260');
+    expect(out).toContain('電子書售價：$25999');
   });
 
   it('omits price when zero', () => {

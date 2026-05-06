@@ -22,7 +22,7 @@ function escapeAttr(s: string): string {
 //   作者：author
 export function buildCaption(book: Book): string {
   const titleLine = `<a href="${escapeAttr(book.bookUrl)}"><b>#${book.rank} ${escapeHtml(book.title)}</b></a>`;
-  const priceLine = book.price > 0 ? `電子書售價：$${Math.round(book.price / 100)}` : '';
+  const priceLine = book.price > 0 ? `電子書售價：$${book.price}` : '';
   const authorLine = book.author ? `作者：${escapeHtml(book.author)}` : '';
 
   return [titleLine, priceLine, authorLine].filter(Boolean).join('\n\n');
