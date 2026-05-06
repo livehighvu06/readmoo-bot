@@ -4,7 +4,7 @@ export interface Book {
   rank: number;
   title: string;
   author: string;
-  description: string;
+  price: number;
   bookUrl: string;
   coverUrl: string;
 }

@@ -44,6 +44,7 @@ describe('parseLeaderboard', () => {
     for (const b of books) {
       expect(b.rank).toBeGreaterThan(0);
       expect(b.title).toBeTruthy();
+      expect(b.price).toBeGreaterThan(0);
       expect(b.bookUrl).toMatch(/^https:\/\/readmoo\.com\/book\//);
       expect(b.coverUrl).toMatch(/^https?:\/\//);
     }

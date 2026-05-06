@@ -14,8 +14,8 @@ interface RawBook {
   readmoo_id: string;
   title: string;
   main_contributor_name?: string;
-  short_description?: string;
   rank_no: number | string;
+  sell_price?: number;
   cover?: { link?: string };
 }
 
@@ -106,7 +106,7 @@ export function normalizeBooks(
     rank: typeof b.rank_no === 'string' ? parseInt(b.rank_no, 10) : b.rank_no,
     title: b.title ?? '',
     author: b.main_contributor_name ?? '',
-    description: b.short_description ?? '',
+    price: b.sell_price ?? 0,
     bookUrl: b.cover?.link ?? `https://readmoo.com/book/${b.readmoo_id}`,
     coverUrl: coverMap.get(b.readmoo_id) ?? '',
   }));
