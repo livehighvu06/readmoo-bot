@@ -53,14 +53,18 @@ export async function sendMessage(
   return (data.result as { message_id: number }).message_id;
 }
 
-function deleteMessage(
+function editMessageText(
   env: Env,
   chatId: string | number,
   messageId: number,
+  text: string,
 ): Promise<Record<string, unknown>> {
-  return callApi(env, 'deleteMessage', {
+  return callApi(env, 'editMessageText', {
     chat_id: chatId,
     message_id: messageId,
+    text,
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
   });
 }
 
@@ -77,17 +81,22 @@ export async function pushLeaderboard(
 
   const books = await fetchLeaderboard(key, 5);
 
-  await deleteMessage(env, chatId, loadingMsgId).catch(() => {
-    // 忽略刪除訊息的失敗（可能是因為權限或訊息已過期）
-  });
-
   if (books.length === 0) {
-    await sendMessage(env, chatId, `<b>${escapeHtml(LEADERBOARD_LABEL[key])}</b> 暫無資料`);
+    await editMessageText(
+      env,
+      chatId,
+      loadingMsgId,
+      `<b>${escapeHtml(LEADERBOARD_LABEL[key])}</b> 暫無資料`,
+    ).catch(() => {
+      // 忽略編輯訊息的失敗
+    });
     return;
   }
 
   const header = headerOverride ?? `📚 Readmoo ${LEADERBOARD_LABEL[key]} Top ${books.length}`;
-  await sendMessage(env, chatId, `<b>${escapeHtml(header)}</b>`, { disablePreview: true });
+  await editMessageText(env, chatId, loadingMsgId, `<b>${escapeHtml(header)}</b>`).catch(() => {
+    // 忽略編輯訊息的失敗
+  });
 
   for (const book of books) {
     const caption = buildCaption(book);
