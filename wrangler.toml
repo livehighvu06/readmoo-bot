@@ -2,5 +2,16 @@ name = "readmoo-bot"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
+env.production.vars = { }
+
+[[env.production.secrets]]
+binding = "TELEGRAM_BOT_TOKEN"
+
+[[env.production.secrets]]
+binding = "TELEGRAM_CHAT_ID"
+
+[[env.production.secrets]]
+binding = "WEBHOOK_SECRET"
+
 [triggers]
 crons = ["0 1 * * *"]
