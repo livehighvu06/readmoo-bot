@@ -61,6 +61,8 @@ export async function pushLeaderboard(
   key: LeaderboardKey,
   headerOverride?: string,
 ): Promise<void> {
+  await sendMessage(env, chatId, '⏳ 正在查詢...');
+
   const books = await fetchLeaderboard(key, 5);
   if (books.length === 0) {
     await sendMessage(env, chatId, `<b>${escapeHtml(LEADERBOARD_LABEL[key])}</b> 暫無資料`);
