@@ -57,19 +57,17 @@ async function callApi(
   throw new Error(`Telegram ${method} failed after ${retries} retries`);
 }
 
-function sendMediaGroup(
+function sendPhoto(
   env: Env,
   chatId: string | number,
-  media: Array<{ url: string; caption: string }>,
+  photoUrl: string,
+  caption: string,
 ): Promise<unknown> {
-  return callApi(env, 'sendMediaGroup', {
+  return callApi(env, 'sendPhoto', {
     chat_id: chatId,
-    media: media.map(({ url, caption }) => ({
-      type: 'photo',
-      media: url,
-      caption,
-      parse_mode: 'HTML',
-    })),
+    photo: photoUrl,
+    caption,
+    parse_mode: 'HTML',
   });
 }
 
@@ -138,19 +136,13 @@ export async function pushLeaderboard(
   const header = `📚 Readmoo ${label} Top ${books.length}`;
   await updateLoadingMessage(env, chatId, loadingMsgId, `<b>${escapeHtml(header)}</b>`);
 
-  const withCover = books.filter((b) => b.coverUrl);
-  const noCover = books.filter((b) => !b.coverUrl);
-
-  if (withCover.length > 0) {
-    await sendMediaGroup(
-      env,
-      chatId,
-      withCover.map((b) => ({ url: b.coverUrl, caption: buildCaption(b) })),
-    );
-  }
-
-  for (const book of noCover) {
-    await sendMessage(env, chatId, buildCaption(book));
+  for (const book of books) {
+    const caption = buildCaption(book);
+    if (book.coverUrl) {
+      await sendPhoto(env, chatId, book.coverUrl, caption);
+    } else {
+      await sendMessage(env, chatId, caption);
+    }
     await sleep(300);
   }
 }

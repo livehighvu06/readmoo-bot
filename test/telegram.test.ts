@@ -117,7 +117,7 @@ describe('pushLeaderboard', () => {
     vi.clearAllMocks();
   });
 
-  it('有書籍時發送 sendMessage (loading) + sendMediaGroup', async () => {
+  it('有書籍時依序發送 sendMessage (loading) + sendPhoto x N', async () => {
     vi.mocked(fetchLeaderboard).mockResolvedValue(sampleBooks);
 
     const calls: Array<{ status: number; body: unknown }> = [
@@ -125,8 +125,9 @@ describe('pushLeaderboard', () => {
       { status: 200, body: { ok: true, result: { message_id: 1 } } },
       // editMessageText (header)
       { status: 200, body: { ok: true, result: {} } },
-      // sendMediaGroup
-      { status: 200, body: { ok: true, result: [{ message_id: 2 }, { message_id: 3 }] } },
+      // sendPhoto x 2
+      { status: 200, body: { ok: true, result: { message_id: 2 } } },
+      { status: 200, body: { ok: true, result: { message_id: 3 } } },
     ];
     mockFetch(calls);
 
@@ -140,7 +141,7 @@ describe('pushLeaderboard', () => {
     });
     expect(methods).toContain('sendMessage');
     expect(methods).toContain('editMessageText');
-    expect(methods).toContain('sendMediaGroup');
+    expect(methods).toContain('sendPhoto');
   });
 
   it('無書籍時編輯 loading 訊息顯示「暫無資料」', async () => {
