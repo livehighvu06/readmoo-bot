@@ -1,5 +1,7 @@
-import type { Env, LeaderboardKey } from './types';
+import type { Env } from './types';
 import { pushLeaderboard, sendMessage } from './telegram';
+import { parseLeaderboardCommand } from './leaderboards';
+import { log, shortId } from './log';
 
 interface TelegramUpdate {
   message?: {
@@ -7,13 +9,6 @@ interface TelegramUpdate {
     text?: string;
   };
 }
-
-const COMMAND_TO_KEY: Record<string, LeaderboardKey> = {
-  '/instant': 'instant',
-  '/sale': 'sale',
-  '/reading': 'reading',
-  '/new': 'new',
-};
 
 const START_TEXT = [
   '👋 歡迎使用 Readmoo 排行榜機器人！',
@@ -29,13 +24,6 @@ const HELP_TEXT = [
   '/new - 新書榜前 5 名',
   '/help - 顯示此訊息',
 ].join('\n');
-
-function parseCommand(text: string): LeaderboardKey | null {
-  // 取第一段（去掉 @BotName、後續參數），允許 "/reading@ReadmooBot extra"
-  const first = text.trim().split(/\s+/)[0];
-  const cmd = first.split('@')[0].toLowerCase();
-  return COMMAND_TO_KEY[cmd] ?? null;
-}
 
 async function handleUpdate(env: Env, update: TelegramUpdate): Promise<void> {
   const msg = update.message;
@@ -53,7 +41,7 @@ async function handleUpdate(env: Env, update: TelegramUpdate): Promise<void> {
     return;
   }
 
-  const key = parseCommand(msg.text);
+  const key = parseLeaderboardCommand(msg.text);
   if (key) {
     await pushLeaderboard(env, msg.chat.id, key);
     return;
@@ -80,16 +68,21 @@ async function handleWebhook(
     return new Response('Bad Request', { status: 400 });
   }
 
+  const requestId = crypto.randomUUID();
   // Telegram webhook 5 秒 timeout，把實際處理丟到背景
   ctx.waitUntil(
     handleUpdate(env, update).catch(async (err) => {
-      console.error('handleUpdate error', err);
+      log.error('handleUpdate_error', { requestId, error: (err as Error).message });
       const chatId = update.message?.chat.id;
       if (chatId) {
         try {
-          await sendMessage(env, chatId, `⚠️ 取得榜單失敗：${(err as Error).message}`);
+          await sendMessage(
+            env,
+            chatId,
+            `⚠️ 取得榜單失敗，請稍後再試 (id: ${shortId(requestId)})`,
+          );
         } catch (e) {
-          console.error('failed to notify chat', e);
+          log.error('notify_chat_failed', { requestId, error: (e as Error).message });
         }
       }
     }),
@@ -114,17 +107,18 @@ export default {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<void> {
+    const requestId = crypto.randomUUID();
     ctx.waitUntil(
       pushLeaderboard(env, env.TELEGRAM_CHAT_ID, 'reading').catch(async (err) => {
-        console.error('scheduled push failed', err);
+        log.error('scheduled_push_failed', { requestId, error: (err as Error).message });
         try {
           await sendMessage(
             env,
             env.TELEGRAM_CHAT_ID,
-            `⚠️ 每日閱讀榜推送失敗：${(err as Error).message}`,
+            `⚠️ 每日閱讀榜推送失敗，請稍後再試 (id: ${shortId(requestId)})`,
           );
         } catch (e) {
-          console.error('failed to notify on scheduled error', e);
+          log.error('scheduled_notify_failed', { requestId, error: (e as Error).message });
         }
       }),
     );

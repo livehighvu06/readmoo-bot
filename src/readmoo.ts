@@ -1,11 +1,5 @@
 import type { Book, LeaderboardKey } from './types';
-
-const LEADERBOARD_URLS: Record<LeaderboardKey, string> = {
-  instant: 'https://readmoo.com/leaderboard/book/instant/',
-  sale: 'https://readmoo.com/leaderboard/book/sale/',
-  reading: 'https://readmoo.com/leaderboard/book/reading/',
-  new: 'https://readmoo.com/leaderboard/book/new/',
-};
+import { LEADERBOARDS } from './leaderboards';
 
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
@@ -24,18 +18,35 @@ interface RawCover {
   book_cover: string;
 }
 
+const CACHE_KEY_PREFIX = 'https://cache.local/readmoo/';
+const CACHE_TTL_SECONDS = 300;
+
 export async function fetchLeaderboard(
   key: LeaderboardKey,
   limit = 5,
 ): Promise<Book[]> {
-  const res = await fetch(LEADERBOARD_URLS[key], {
+  const cache = caches.default;
+  const cacheKey = new Request(`${CACHE_KEY_PREFIX}${key}`);
+
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    const html = await cached.text();
+    return parseLeaderboard(html, limit);
+  }
+
+  const res = await fetch(LEADERBOARDS[key].url, {
     headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'zh-TW,zh;q=0.9' },
-    cf: { cacheTtl: 0 },
   });
   if (!res.ok) {
     throw new Error(`Readmoo fetch failed: ${res.status} ${res.statusText}`);
   }
   const html = await res.text();
+
+  const toCache = new Response(html, {
+    headers: { 'Cache-Control': `max-age=${CACHE_TTL_SECONDS}` },
+  });
+  await cache.put(cacheKey, toCache);
+
   return parseLeaderboard(html, limit);
 }
 
